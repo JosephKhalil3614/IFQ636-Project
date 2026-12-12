@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 
-const { createQuiz, RetrieveQuizzes, } = require('../controllers/quizController');
+const { createQuiz, RetrieveQuizzes, } = require('../controllers/QuizController');
 
 const { protect } = require('../middleware/authMiddleware');
 
