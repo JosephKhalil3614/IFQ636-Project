@@ -14,6 +14,7 @@ app.use(express.json());
 app.use('/api/auth', require('./routes/authRoutes'));
 // app.use('/api/tasks', require('./routes/taskRoutes'));
 app.use('/api/quizzes', require('./routes/quizRoutes'));
+app.use('/api/results', require('./routes/quizResultRoutes'));
 
 // Export the app object for testing
 if (require.main === module) {
