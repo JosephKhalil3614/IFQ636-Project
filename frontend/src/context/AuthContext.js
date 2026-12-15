@@ -1,23 +1,46 @@
-import React, { createContext, useState, useContext } from 'react';
+
+import React, {
+    createContext,
+    useState,
+    useContext
+} from 'react';
 
 const AuthContext = createContext();
 
+const SESSION_KEY = 'quizlett_user';
+
 export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(null);
+    const [user, setUser] = useState(() => {
+        try {
+            const storedUser = sessionStorage.getItem(SESSION_KEY);
 
-  const login = (userData) => {
-    setUser(userData);
-  };
+            return storedUser
+                ? JSON.parse(storedUser)
+                : null;
+        } catch {
+            return null;
+        }
+    });
 
-  const logout = () => {
-    setUser(null);
-  };
+    const login = (userData) => {
+        setUser(userData);
 
-  return (
-    <AuthContext.Provider value={{ user, login, logout }}>
-      {children}
-    </AuthContext.Provider>
-  );
+        sessionStorage.setItem(
+            SESSION_KEY,
+            JSON.stringify(userData)
+        );
+    };
+
+    const logout = () => {
+        setUser(null);
+        sessionStorage.removeItem(SESSION_KEY);
+    };
+
+    return (
+        <AuthContext.Provider value={{ user, login, logout }}>
+            {children}
+        </AuthContext.Provider>
+    );
 };
 
 export const useAuth = () => useContext(AuthContext);
