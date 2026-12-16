@@ -1,6 +1,7 @@
 
 const mongoose = require('mongoose');
-const Quiz = require('../models/Quiz');
+const QuizRepository = require('../repositories/QuizRepository');
+const quizRepository = new QuizRepository();
 
 // Check whether the authenticated user is a teacher.
 const isTeacher = (req) => {
@@ -103,12 +104,10 @@ const createQuiz = async (req, res) => {
             });
         }
 
-        const quiz = new Quiz({
-            ...data,
-            createdBy: req.user.id
-        });
-
-        await quiz.save();
+        const quiz = await quizRepository.create(
+            data,
+            req.user.id
+        );
 
         return res.status(201).json({
             message: 'Quiz created successfully',
@@ -133,9 +132,9 @@ const RetrieveQuizzes = async (req, res) => {
             });
         }
 
-        const storedQuizzes = await Quiz.find({
-            createdBy: req.user.id
-        }).sort({ _id: -1 });
+        const storedQuizzes = await quizRepository.findAllByTeacher(
+            req.user.id
+        );
 
         return res.status(200).json({
             quizzes: storedQuizzes
@@ -165,10 +164,10 @@ const getQuizById = async (req, res) => {
             });
         }
 
-        const quiz = await Quiz.findOne({
-            _id: req.params.id,
-            createdBy: req.user.id
-        });
+        const quiz = await quizRepository.findByIdAndTeacher(
+            req.params.id,
+            req.user.id
+        );
 
         if (!quiz) {
             return res.status(404).json({
@@ -211,16 +210,10 @@ const updateQuiz = async (req, res) => {
             });
         }
 
-        const quiz = await Quiz.findOneAndUpdate(
-            {
-                _id: req.params.id,
-                createdBy: req.user.id
-            },
-            { $set: data },
-            {
-                new: true,
-                runValidators: true
-            }
+        const quiz = await quizRepository.update(
+            req.params.id,
+            req.user.id,
+            data
         );
 
         if (!quiz) {
@@ -264,10 +257,10 @@ const deleteQuiz = async (req, res) => {
             });
         }
 
-        const quiz = await Quiz.findOneAndDelete({
-            _id: req.params.id,
-            createdBy: req.user.id
-        });
+        const quiz = await quizRepository.delete(
+            req.params.id,
+            req.user.id
+        );
 
         if (!quiz) {
             return res.status(404).json({
