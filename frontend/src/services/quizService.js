@@ -28,6 +28,14 @@ export const getQuiz = async (id, token) => {
     return response.data.quiz;
 };
 
+export const getQuizStatistics = async (id, token, signal) => {
+    const response = await axiosInstance.get(
+        `/api/quizzes/${id}/statistics`,
+        { ...authConfig(token), signal }
+    );
+    return response.data;
+};
+
 // Create a new quiz.
 export const createQuiz = async (quizData, token) => {
     const response = await axiosInstance.post(

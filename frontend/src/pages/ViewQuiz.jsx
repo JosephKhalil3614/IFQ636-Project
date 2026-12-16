@@ -88,6 +88,12 @@ const ViewQuiz = () => {
                             >
                                 Edit Quiz
                             </Link>
+                            <Link
+                                to={`/quizzes/${id}/statistics`}
+                                className="inline-block text-[#173D35] bg-green-50 px-5 py-3 rounded-lg mt-5 ml-3"
+                            >
+                                View Performance
+                            </Link>
                         </section>
 
                         {quiz.questionText.map((question, index) => (

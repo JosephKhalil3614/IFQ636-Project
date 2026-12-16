@@ -167,6 +167,13 @@ const Quizzes = () => {
                                 </Link>
 
                                 <Link
+                                    to={`/quizzes/${quiz._id}/statistics`}
+                                    className="bg-green-50 text-[#173D35] px-4 py-2 rounded-lg"
+                                >
+                                    Performance
+                                </Link>
+
+                                <Link
                                     to={`/quizzes/${quiz._id}/edit`}
                                     className="bg-[#3D6B58] text-white px-4 py-2 rounded-lg"
                                 >

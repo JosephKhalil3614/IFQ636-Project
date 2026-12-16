@@ -18,6 +18,7 @@ import Tasks from './pages/Tasks';
 import CreateQuizForm from './pages/CreateQuizForm';
 import Quizzes from './pages/Quizzes';
 import ViewQuiz from './pages/ViewQuiz';
+import QuizStatistics from './pages/QuizStatistics';
 
 import { useAuth } from './context/AuthContext';
 
@@ -90,6 +91,15 @@ function HideNavbar() {
                     element={
                         <TeacherRoute>
                             <ViewQuiz />
+                        </TeacherRoute>
+                    }
+                />
+
+                <Route
+                    path="/quizzes/:id/statistics"
+                    element={
+                        <TeacherRoute>
+                            <QuizStatistics />
                         </TeacherRoute>
                     }
                 />
