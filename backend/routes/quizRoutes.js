@@ -11,12 +11,15 @@ const {
 } = require('../controllers/QuizController');
 
 const { protect } = require('../middleware/authMiddleware');
+const { getQuizStatistics } = require('../controllers/quizStatisticsController');
 
 // Create a new quiz.
 router.post('/', protect, createQuiz);
 
 // Retrieve all quizzes owned by the teacher.
 router.get('/', protect, RetrieveQuizzes);
+
+router.get('/:id/statistics', protect, getQuizStatistics);
 
 // Retrieve an individual quiz.
 router.get('/:id', protect, getQuizById);

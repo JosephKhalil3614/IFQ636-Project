@@ -14,6 +14,7 @@ An online quiz management system developed for QUT IFQ636 Software Lifecycle Man
 
 ### Teacher and Quiz Management
 - Teacher dashboard with dynamic quiz statistics.
+- Per-quiz performance summaries and question accuracy for the quiz owner.
 - Create, retrieve, update and delete quizzes.
 - Search quizzes by title and description.
 - View individual quizzes and correct answers.
@@ -108,8 +109,21 @@ All endpoints require a valid JWT and an authorised teacher account.
 | POST | /api/quizzes | Create a quiz |
 | GET | /api/quizzes | Retrieve owned quizzes |
 | GET | /api/quizzes/:id | View an owned quiz |
+| GET | /api/quizzes/:id/statistics | View an owned quiz's performance summary and question breakdown |
 | PUT | /api/quizzes/:id | Update an owned quiz |
 | DELETE | /api/quizzes/:id | Delete an owned quiz |
+
+### Quiz performance
+
+Open **View Quizzes → Performance**, or select **View Performance** on an individual quiz.
+The report uses saved `QuizResult` records. Each submitted attempt contributes equally to the average,
+including repeat attempts. Each student counts once in the student total. With no results the API
+returns zero attempts and students, null percentages and an empty question list.
+
+Question accuracy is the percentage of attempts with a correct answer among attempts that included
+that question, including skips. A change to the question wording creates a separate row for the
+earlier wording. Edits to the options alone cannot be distinguished from the saved question data.
+The response excludes student IDs, individual answers and answer keys.
 
 ## Security and Validation
 
@@ -140,6 +154,8 @@ npx mocha test/quizManagement.test.js
 cd ..
 ```
 
+Run the frontend tests from the frontend directory with `npm test`.
+
 ### Verified Test Results
 
 | Test Category | Passed |
@@ -149,11 +165,25 @@ cd ..
 | Multiple Choice Marking Strategy | 12 |
 | Recording Submitted Quizzes | 3 |
 | Student Result API | 7 |
-| Total | 96 |
-
-All 96 automated tests passed following integration of teacher quiz management and student assessment functionality.
+| Quiz Repository | 8 |
+| Quiz Performance Statistics and API | 8 |
+| Backend total | 112 |
+| Teacher Performance Page (frontend) | 3 |
 
 The teacher test suite uses mocked dependencies to verify CRUD operations, authentication, authorisation, ownership restrictions, validation and error handling.
+
+### Optional statistics benchmark
+
+With a local MongoDB server running on port 27017, run the following from the project root.
+
+```bash
+node backend/scripts/benchmarkQuizStatistics.js
+```
+
+The script creates an isolated local database, checks the aggregation against the in-memory
+calculator for 1,000 attempts by 500 students, and removes its temporary collection afterwards.
+It reports the median time of ten queries after one warm-up. This measures the statistics service
+including MongoDB access, excluding login, HTTP and page rendering.
 
 ## Production Build
 
