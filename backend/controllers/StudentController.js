@@ -1,6 +1,6 @@
 const Quiz = require('../models/Quiz');
 const QuizAttempt = require('../models/QuizAttempt');
-
+const {recordSubmittedAttempt} = require('../services/quizResultsService');
 
 
 //Retrieves all published quizzes for students to view and attempt.
@@ -250,7 +250,137 @@ const SaveAnswer = async (req, res) => {
     }
 };
 
+const SubmitQuizAttempt = async (req, res) => { 
 
+    try {
+         if (!req.user || req.user.role !== 'student') {
+            return res.status(403).json({
+                message: 'Access denied. Students only.'
+            });
+        }
+
+    const { attemptId } = req.params;
+    const studentId = req.user.id;
+
+    if (!/^[a-fA-F0-9]{24}$/.test(attemptId)) {
+        return res.status(400).json({
+            message: 'Invalid attempt ID'
+        });
+
+    }
+
+    const attempt = await QuizAttempt.findOne({
+        _id: attemptId,
+        studentId
+    }).select('+quizSnapshot');
+
+
+    if (!attempt) {
+        return res.status(404).json({
+            message: 'Quiz attempt not found'
+        });
+    }
+
+    if (attempt.status == 'in_progress') {
+
+
+        attempt.status = 'submitted';
+        attempt.submittedAt = new Date();
+        await attempt.save();
+    }
+
+    else if (attempt.status !== 'submitted') {
+
+        return res.status(409).json({
+            message: 'This quiz attempt is no longer active'
+        });
+    }
+
+    const result = await recordSubmittedAttempt(attempt, attempt.quizSnapshot);
+
+    return res.status(200).json({
+        message: 'Quiz attempt submitted successfully',
+        attemptId: attempt._id,
+        resultId: result._id,
+        status: attempt.status,
+        submittedAt: attempt.submittedAt
+
+    });
+}
+    catch (error) {
+        console.error(error);
+
+        if (error.name === 'VersionError') {
+            return res.status(409).json({
+                message: 'Conflicting version detected. Please retry submission'
+
+            });
+
+        }
+        return res.status(500).json({
+            message: 'Server error'
+        });
+    }
+};
+
+
+const RetrieveQuizResults = async (req, res) => {
+    try {
+        if (!req.user || req.user.role !== 'student') {
+            return res.status(403).json({
+                message: 'Access denied. Students only.'
+            });
+        }
+
+        const {attemptId} = req.params;
+        const studentId = req.user.id;
+
+        if (!/^[a-fA-F0-9]{24}$/.test(attemptId)) {
+            return res.status(400).json({
+                message: 'Invalid attempt ID'
+            });
+        }
+
+        const attempt = await QuizAttempt.findOne({
+            _id: attemptId,
+            studentId
+        }).select('+quizSnapshot');
+
+        if (!attempt) {
+            return res.status(404).json({
+                message: 'Quiz attempt not found'
+            });
+        }
+
+        const questions = attempt.quizSnapshot.questionText.map((question) => ({
+            questionId: question._id,
+            questionText: question.questionText,
+            options: question.options
+        }));
+
+        const answers = attempt.answers.map((answer) => ({
+            questionId: answer.questionId,
+            selectedOptionIndex: answer.selectedOptionIndex
+        }));
+
+        return res.status(200).json({
+            attemptId: attempt._id,
+            quizId: attempt.quizSnapshot._id,
+            quizTitle: attempt.quizSnapshot.quizTitle,
+            status: attempt.status,
+            startedAt: attempt.startedAt,
+            submittedAt: attempt.submittedAt,
+            questions,
+            answers
+        });
+    }
+    catch (error) {
+        console.error(error);
+        return res.status(500).json({
+            message: 'Server error'
+        });
+    }
+};
 
 
     module.exports = {
@@ -258,4 +388,5 @@ const SaveAnswer = async (req, res) => {
         RetrieveQuiz,
         StartQuizAttempt,
         SaveAnswer,
+        SubmitQuizAttempt,
     };

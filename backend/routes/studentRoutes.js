@@ -20,4 +20,8 @@ router.post('/quizzes/:quizId/start', protect, StartQuizAttempt);
 
 router.patch('/attempts/:attemptId', protect, SaveAnswer);
 
+router.post('/attempts/:attemptId/submit', protect, SubmitQuizAttempt);
+
+router.get('/attempts/:attemptId/results', protect, RetrieveQuizResults);
+
 module.exports = router;
