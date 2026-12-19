@@ -1,9 +1,12 @@
-import React, { createContext, useState, useContext } from 'react';
+
+import React, {
+    createContext,
+    useState,
+    useContext
+} from 'react';
 
 const AuthContext = createContext();
 const storageKey = 'quizlett.session';
-
-
 
 function restoreSession() {
     try {
@@ -14,38 +17,40 @@ function restoreSession() {
     } 
 }
 
+const SESSION_KEY = 'quizlett_user';
+
 export const AuthProvider = ({ children }) => {
-const [user, setUser] = useState(restoreSession);
-  const login = (userData) => {
-    const session = {
-      id: userData.id,
-      name: userData.name,
-      email: userData.email,
-      role: userData.role,
-      token: userData.token,
+    const [user, setUser] = useState(() => {
+        try {
+            const storedUser = sessionStorage.getItem(SESSION_KEY);
+
+            return storedUser
+                ? JSON.parse(storedUser)
+                : null;
+        } catch {
+            return null;
+        }
+    });
+
+    const login = (userData) => {
+        setUser(userData);
+
+        sessionStorage.setItem(
+            SESSION_KEY,
+            JSON.stringify(userData)
+        );
     };
-    try {
-      sessionStorage.setItem(storageKey, JSON.stringify(session));
-    } catch {
-      console.error('Failed to save session');
-    }
-    setUser(session);
-  };
 
-  const logout = () => {
-    try {
-      sessionStorage.removeItem(storageKey);
-    } catch {
-      console.error('Failed to remove session');
-    }
-    setUser(null);
-  };
+    const logout = () => {
+        setUser(null);
+        sessionStorage.removeItem(SESSION_KEY);
+    };
 
-  return (
-    <AuthContext.Provider value={{ user, login, logout }}>
-      {children}
-    </AuthContext.Provider>
-  );
+    return (
+        <AuthContext.Provider value={{ user, login, logout }}>
+            {children}
+        </AuthContext.Provider>
+    );
 };
 
 export const useAuth = () => useContext(AuthContext);

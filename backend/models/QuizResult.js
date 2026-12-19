@@ -28,5 +28,6 @@ const quizResultSchema = new Schema({
 }, { versionKey: false });
 
 quizResultSchema.index({ studentId: 1, submittedAt: -1, _id: -1 });
+quizResultSchema.index({ quizId: 1 });
 
 module.exports = mongoose.model('QuizResult', quizResultSchema);

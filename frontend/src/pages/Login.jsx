@@ -13,12 +13,16 @@ const Login = () => {
     try {
       const response = await axiosInstance.post('/api/auth/login', formData);
       login(response.data);
-
       if (response.data.role === 'student') {
         navigate('/student/dashboard');
       } else {
         navigate('/tasks');
       }
+      navigate(
+        response.data.role === 'teacher'
+        ? '/dashboard'
+        : '/tasks'
+      );
     } catch (error) {
       alert('Login failed. Please try again.');
     }
