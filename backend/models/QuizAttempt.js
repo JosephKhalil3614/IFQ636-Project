@@ -21,9 +21,9 @@ const answerSchema = new mongoose.Schema({
 }, { _id: false });
 
 const quizAttemptSchema = new mongoose.Schema({
-    user: {
+    studentId: {
         type: mongoose.Schema.Types.ObjectId,
-        ref: 'User',
+        ref: 'Student',
         required: true
     },
 
@@ -35,7 +35,7 @@ const quizAttemptSchema = new mongoose.Schema({
 
     status: {
         type: String,
-        enum: ['in_progress', 'completed'],
+        enum: ['in_progress', 'submitted'],
         default: 'in_progress'
     },
 
@@ -63,7 +63,7 @@ const quizAttemptSchema = new mongoose.Schema({
         type: Date,
         default: null,
         required: function () {
-            return this.status === 'completed';
+            return this.status === 'submitted';
         }
     },
 

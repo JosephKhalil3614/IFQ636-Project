@@ -5,7 +5,11 @@ const router = express.Router();
 const {
     RetrieveCurrentQuizzes,
     RetrieveQuiz,
-    StartQuizAttempt
+    StartQuizAttempt,
+    SaveAnswer,
+    SubmitQuizAttempt,
+    RetrieveQuizAttempt
+
 } = require('../controllers/StudentController');
 
 const {
@@ -18,10 +22,11 @@ router.get('/quizzes/:quizId', protect, RetrieveQuiz);
 
 router.post('/quizzes/:quizId/start', protect, StartQuizAttempt);
 
-router.patch('/attempts/:attemptId', protect, SaveAnswer);
+router.patch('/attempts/:attemptId/answers', protect, SaveAnswer);
 
 router.post('/attempts/:attemptId/submit', protect, SubmitQuizAttempt);
 
-router.get('/attempts/:attemptId/results', protect, RetrieveQuizResults);
+router.get('/attempts/:attemptId', protect, RetrieveQuizAttempt);
+
 
 module.exports = router;

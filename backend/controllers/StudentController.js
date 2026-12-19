@@ -1,6 +1,6 @@
 const Quiz = require('../models/Quiz');
 const QuizAttempt = require('../models/QuizAttempt');
-const {recordSubmittedAttempt} = require('../services/quizResultsService');
+const {recordSubmittedAttempt} = require('../services/quizResultService');
 
 
 //Retrieves all published quizzes for students to view and attempt.
@@ -68,7 +68,6 @@ const RetrieveQuiz = async (req, res) => {
 
 // Starts a new quiz attempt for a student, ensuring they haven't exceeded the maximum attempts and that no ongoing attempt exists.
 const StartQuizAttempt = async (req, res) => {
-
     try {
         if (!req.user || req.user.role !== 'student') {
             return res.status(403).json({
@@ -114,7 +113,7 @@ const StartQuizAttempt = async (req, res) => {
                 quizId,
             });
 
-            if (attemptCount >= quiz.settings.maxAttempts) {
+            if (attemptCount >= quiz.settings.MaximumAttempts) {
                 return res.status(400).json({
                     message: 'You have reached the maximum number of attempts for this quiz.'
                 });
@@ -126,7 +125,7 @@ const StartQuizAttempt = async (req, res) => {
                 quizSnapshot: quiz.toObject()
             });
 
-            const questions = quiz.questionText.map(q => ({
+            const questions = quiz.questionText.map(question => ({
                 questionId: question._id,
                 questionText: question.questionText,
                 options: question.options,
@@ -324,7 +323,7 @@ const SubmitQuizAttempt = async (req, res) => {
 };
 
 
-const RetrieveQuizResults = async (req, res) => {
+const RetrieveQuizAttempt = async (req, res) => {
     try {
         if (!req.user || req.user.role !== 'student') {
             return res.status(403).json({
@@ -386,6 +385,7 @@ const RetrieveQuizResults = async (req, res) => {
     module.exports = {
         RetrieveCurrentQuizzes,
         RetrieveQuiz,
+        RetrieveQuizAttempt,
         StartQuizAttempt,
         SaveAnswer,
         SubmitQuizAttempt,

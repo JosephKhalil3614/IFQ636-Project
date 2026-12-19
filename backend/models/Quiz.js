@@ -19,8 +19,7 @@ const questionSchema = new mongoose.Schema({
 const SettingsSchema = new mongoose.Schema({
     TimeLimit: { type: Number, required: true, min: 1 },
     MaximumAttempts: { type: Number, required: true, min: 1 },
-
-
+    
 })
 
 
