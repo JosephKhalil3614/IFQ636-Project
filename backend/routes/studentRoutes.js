@@ -8,13 +8,12 @@ const {
     StartQuizAttempt,
     SaveAnswer,
     SubmitQuizAttempt,
-    RetrieveQuizAttempt
+    RetrieveQuizAttempt,
+    RetrieveQuizAttempts
 
 } = require('../controllers/StudentController');
 
-const {
-    protect
-} = require('../middleware/authMiddleware');
+const {protect} = require('../middleware/authMiddleware');
 
 router.get('/quizzes', protect, RetrieveCurrentQuizzes);
 
@@ -27,6 +26,8 @@ router.patch('/attempts/:attemptId/answers', protect, SaveAnswer);
 router.post('/attempts/:attemptId/submit', protect, SubmitQuizAttempt);
 
 router.get('/attempts/:attemptId', protect, RetrieveQuizAttempt);
+
+router.get('/attempts', protect, RetrieveQuizAttempts);
 
 
 module.exports = router;

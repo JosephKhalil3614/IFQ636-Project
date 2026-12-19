@@ -23,7 +23,7 @@ const answerSchema = new mongoose.Schema({
 const quizAttemptSchema = new mongoose.Schema({
     studentId: {
         type: mongoose.Schema.Types.ObjectId,
-        ref: 'Student',
+        ref: 'User',
         required: true
     },
 

@@ -1,0 +1,114 @@
+
+.student-portal {
+    display: grid;
+    grid-template-columns: 220px 1fr;
+    min-height: 100vh;
+    background: #f1f2f3;
+}
+
+.student-page {
+    padding: 30px;
+}
+
+.student-header {
+    margin-bottom: 20px;
+}
+
+.student-header h1 {
+    color: #123d31;
+}
+
+.student-sidebar {
+    background: #103128;
+    color: white;
+    padding: 20px;
+}
+
+.student-brand,
+.student-nav-link {
+    display: block;
+    color: white;
+    text-decoration: none;
+    padding: 10px;
+}
+
+.student-brand {
+    font-size: 24px;
+    font-weight: bold;
+}
+
+.student-nav-link:hover,
+.student-nav-link.active {
+    background: #3c6958;
+    border-radius: 5px;
+}
+
+/* Dashboard */
+.student-card,
+.student-stats > div {
+    background: white;
+    padding: 20px;
+    border-radius: 10px;
+    margin-bottom: 15px;
+}
+
+.student-grid,
+.student-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 15px;
+}
+
+/* Buttons */
+.student-button {
+    background: #123d31;
+    color: white;
+    padding: 10px 15px;
+    border: none;
+    border-radius: 5px;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.student-button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.student-option {
+    display: block;
+    padding: 12px;
+    border: 1px solid #ddd;
+    border-radius: 5px;
+    margin: 8px 0;
+}
+
+.student-option.selected {
+    background: #e7f1ec;
+}
+
+.student-status {
+    font-weight: bold;
+    color: grey;
+}
+
+.student-status.in_progress {
+    color: #875400;
+}
+
+.student-status.submitted,
+.student-status.correct {
+    color: green;
+}
+
+.student-status.incorrect,
+.student-notice.is-error {
+    color: red;
+}
+
+/* Mobile layout */
+@media (max-width: 760px) {
+    .student-portal {
+        grid-template-columns: 1fr;
+    }
+}
