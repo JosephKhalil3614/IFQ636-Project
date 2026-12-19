@@ -41,7 +41,7 @@ export default function StudentDashboard() {
 
 
     const handleStartQuiz = async (quizId) => {
-        if (startingQuizId) return; // Prevent multiple starts
+        if (startingQuizId) return;
 
         try {
             setStartingQuizId(quizId);
@@ -94,41 +94,34 @@ export default function StudentDashboard() {
                         const summary = attemptSummary(quiz, attempts);
                         return (
                             <article className="student-card" key={quiz._id}>
-                            <Status status={summary.status} />
-                            <h3>{quiz.quizTitle}</h3>
-                            <p>{quiz.quizDescription}</p>
-                            <p className="student-meta">
-                            Attempts used: {summary.matching.length}
-                            {' / '}
-                            {summary.maximum || 'Unknown'}
-                            </p>
-                            <div className="student-actions">
+                                <Status status={summary.status} />
+                                <h3>{quiz.quizTitle}</h3>
+                                <p>{quiz.quizDescription}</p>
+                                <p className="student-meta">
+                                    Attempts used: {summary.matching.length}
+                                    {' / '}
+                                    {summary.maximum || 'Unknown'}
+                                </p>
+                                <div className="student-actions">
                                     {summary.active && (
-                                        <button
-                                        className="student-button"
-                                        disabled={Boolean(startingQuizId)}
-                                        onClick={() => handleStartQuiz(quiz._id)}>
-                                         {summary.submitted ? 'Retake quiz' : 'Start quiz'} 
-                                         </button>
-                                    )}
-                                    {!summary.active && summary.remaining !== 0 && (
                                         <Link
                                             className="student-button"
-                                            to={`/student/quizzes/${quiz._id}`}
+                                            to={`/student/attempts/${summary.active._id}`}
                                         >
-                                            {summary.submitted ? 'Retake quiz' : 'View quiz'}
+                                            Resume quiz
                                         </Link>
+                                    )}
+                                    {!summary.active && summary.remaining !== 0 && (
+                                        <button
+                                            className="student-button"
+                                            disabled={Boolean(startingQuizId)}
+                                            onClick={() => handleStartQuiz(quiz._id)}
+                                        >
+                                            {summary.submitted ? 'Retake quiz' : 'Start quiz'}
+                                        </button>
                                     )}
                                     {!summary.active && summary.remaining === 0 && (
                                         <p>No attempts remaining</p>
-                                    )}
-                                    {summary.submitted && (
-                                        <Link
-                                            className="student-button secondary"
-                                            to={`/student/results/${summary.submitted._id}`}
-                                        >
-                                            View result
-                                        </Link>
                                     )}
                                 </div>
                             </article>

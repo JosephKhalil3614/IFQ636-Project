@@ -1,6 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { StudentPage, Notice, dateLabel, useStudentApi, useStudentResource } from '../components/StudentUI';
+import { StudentPage, Notice, dateLabel, useStudentApi, useStudentResource } from '../components/StudentUI.JSX';
 
 export default function QuizResults() {
     const api = useStudentApi();
@@ -16,7 +15,6 @@ export default function QuizResults() {
                 {data.results.map(result => <div className="student-list-row" key={result._id}>
                     <div><strong>{result.quizTitle}</strong><p className="student-meta">{dateLabel(result.submittedAt)}</p></div>
                     <div className="student-result-score"><strong>{result.percentage}%</strong><p className="student-meta">{result.score} / {result.maxScore}</p></div>
-                    <Link className="student-button secondary" to={`/student/results/${result._id}`}>View feedback</Link>
                 </div>)}
             </div>
             <div className="student-actions">

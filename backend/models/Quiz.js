@@ -29,6 +29,7 @@ const quizSchema = new mongoose.Schema({
     questionText: { type: [questionSchema], required: true },
     settings: { type: SettingsSchema, required: true },
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+    isPublished: {type: Boolean,default: false},
 });
 
 
