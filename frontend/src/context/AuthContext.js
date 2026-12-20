@@ -6,16 +6,6 @@ import React, {
 } from 'react';
 
 const AuthContext = createContext();
-const storageKey = 'quizlett.session';
-
-function restoreSession() {
-    try {
-        const session = JSON.parse(sessionStorage.getItem(storageKey));
-        return session?.token ? session : null;
-    } catch {
-        return null;
-    } 
-}
 
 const SESSION_KEY = 'quizlett_user';
 
