@@ -1,0 +1,93 @@
+name: Backend CI
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quizlett-production
+  cancel-in-progress: false
+
+jobs:
+  test:
+    name: Run Tests
+    runs-on: self-hosted
+    environment: MONGO_URI
+    strategy:
+      matrix:
+        node-version: [22]
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+
+      - name: Check required secrets and PM2
+        env:
+          MONGO_URI: ${{ secrets.MONGO_URI }}
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          PORT: ${{ secrets.PORT }}
+          PROD: ${{ secrets.PROD }}
+        run: |
+          : "${MONGO_URI:?Missing MONGO_URI secret}"
+          : "${JWT_SECRET:?Missing JWT_SECRET secret}"
+          : "${PORT:?Missing PORT secret}"
+          : "${PROD:?Missing PROD secret}"
+          command -v pm2
+
+      - name: Install root dependencies
+        run: npm ci
+
+      - name: Install backend dependencies
+        working-directory: ./backend
+        run: npm ci
+
+      - name: Install frontend dependencies
+        working-directory: ./frontend
+        run: npm ci
+
+      - name: Build frontend
+        working-directory: ./frontend
+        run: npm run build
+
+      - name: Run backend tests
+        working-directory: ./backend
+        env:
+          MONGO_URI: ${{ secrets.MONGO_URI }}
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          PORT: ${{ secrets.PORT }}
+        run: npm test
+
+      - name: Write production environment
+        working-directory: ./backend
+        env:
+          PROD: ${{ secrets.PROD }}
+        run: |
+          umask 077
+          config=$(mktemp .env.XXXXXX)
+          trap 'rm -f "$config"' EXIT
+          printf '%s\n' "$PROD" > "$config"
+          mv -f "$config" .env
+
+      - name: Start or restart Quizlett backend
+        working-directory: ./backend
+        env:
+          APP_NAME: ${{ vars.PM2_APP_NAME || 'quizlett-backend' }}
+        run: |
+          if pm2 describe "$APP_NAME" > /dev/null; then
+            pm2 restart "$APP_NAME"
+          else
+            pm2 start server.js --name "$APP_NAME"
+          fi
