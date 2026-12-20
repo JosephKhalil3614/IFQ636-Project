@@ -57,7 +57,7 @@ export default function StudentDashboard() {
     };
 
     const completedCount = new Set(
-        attempts.filter(attempt => attempt.status === 'submitted') .map(attempt => String(attempt.quizId))
+        attempts.filter(attempt => attempt.status === 'submitted').map(attempt => String(attempt.quizId))
     ).size;
     return (
         <StudentPage title={`Welcome, ${user?.name || 'Student'}`}>
