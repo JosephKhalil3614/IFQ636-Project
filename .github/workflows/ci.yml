@@ -60,8 +60,6 @@ jobs:
 
       - name: Build frontend
         working-directory: ./frontend
-        env:
-          REACT_APP_API_URL: http://13.210.53.245:5001
         run: npm run build
 
       - name: Run backend tests
