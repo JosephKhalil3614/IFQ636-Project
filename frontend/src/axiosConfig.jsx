@@ -4,7 +4,7 @@ import axios from 'axios';
 const axiosInstance = axios.create({
     baseURL:
         process.env.REACT_APP_API_URL ||
-        'http://localhost:5001',
+        'http://13.210.53.245:5001',
 
     headers: {
         'Content-Type': 'application/json'
