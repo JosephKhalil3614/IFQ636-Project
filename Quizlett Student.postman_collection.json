@@ -1,0 +1,187 @@
+{
+  "info": {
+    "name": "Quizlett Student",
+    "description": "Student requests copied from the Quizlett API collection.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{JWTTOKEN}}", "type": "string" }]
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://localhost:5001" },
+    { "key": "token", "value": "" },
+    { "key": "quizId", "value": "6aff5668ff9fd5e59229c2d1" },
+    { "key": "attemptId", "value": "" },
+    { "key": "questionId", "value": "" },
+    { "key": "resultId", "value": "" },
+    { "key": "JWTTOKEN", "value": "" },
+    { "key": "studentEmail", "value": "" },
+    { "key": "studentPassword", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "List Available Quizzes",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/student/quizzes",
+          "host": ["{{base_url}}"],
+          "path": ["api", "student", "quizzes"]
+        }
+      }
+    },
+    {
+      "name": "Get Available Quiz",
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [{ "key": "token", "value": "{{json_web_token_083h}}", "type": "string" }]
+        },
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/student/quizzes",
+          "host": ["{{base_url}}"],
+          "path": ["api", "student", "quizzes"]
+        }
+      }
+    },
+    {
+      "name": "Start Quiz Attempt",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.response.code === 201) {",
+              "    const body = pm.response.json();",
+              "    pm.collectionVariables.set('attemptId', body.attemptId);",
+              "    if (body.questions && body.questions.length) {",
+              "        pm.collectionVariables.set('questionId', body.questions[0].questionId);",
+              "    }",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [{ "key": "token", "value": "{{json_web_token_0tcx}}", "type": "string" }]
+        },
+        "method": "POST",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/student/quizzes/6b267c0a925621e3d3c45190/start",
+          "host": ["{{base_url}}"],
+          "path": ["api", "student", "quizzes", "6b267c0a925621e3d3c45190", "start"]
+        }
+      }
+    },
+    {
+      "name": "Save Answer",
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [{ "key": "token", "value": "{{json_web_token_0tcx}}", "type": "string" }]
+        },
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"questionId\": \"{{questionId}}\",\n    \"selectedOptionIndex\": 0\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": {
+          "raw": "{{base_url}}/api/student/attempts/6b267c0a925621e3d3c45190/answers",
+          "host": ["{{base_url}}"],
+          "path": ["api", "student", "attempts", "6b267c0a925621e3d3c45190", "answers"]
+        }
+      }
+    },
+    {
+      "name": "Submit Quiz Attempt",
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [{ "key": "token", "value": "{{json_web_token_0x8o}}", "type": "string" }]
+        },
+        "method": "POST",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/student/attempts/6b267c0a925621e3d3c45190/submit",
+          "host": ["{{base_url}}"],
+          "path": ["api", "student", "attempts", "6b267c0a925621e3d3c45190", "submit"]
+        }
+      }
+    },
+    {
+      "name": "Get Quiz Attempt",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/student/attempts/:attemptId",
+          "host": ["{{base_url}}"],
+          "path": ["api", "student", "attempts", ":attemptId"],
+          "variable": [{ "key": "attemptId", "value": "{{attemptId}}" }]
+        }
+      }
+    },
+    {
+      "name": "StudentLoginRequest",
+      "request": {
+        "auth": { "type": "noauth" },
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{studentEmail}}\",\n  \"password\": \"{{studentPassword}}\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": {
+          "raw": "{{base_url}}/api/auth/login",
+          "host": ["{{base_url}}"],
+          "path": ["api", "auth", "login"]
+        }
+      }
+    },
+    {
+      "name": "List Quiz Attempts",
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [{ "key": "token", "value": "{{json_web_token_0tcx}}", "type": "string" }]
+        },
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/student/attempts",
+          "host": ["{{base_url}}"],
+          "path": ["api", "student", "attempts"]
+        }
+      }
+    },
+    {
+      "name": "Student Login Attempt",
+      "request": {
+        "auth": { "type": "noauth" },
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"email\": \"{{studentEmail}}\",\n    \"password\": \"{{studentPassword}}\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": {
+          "raw": "{{base_url}}/api/auth/login",
+          "host": ["{{base_url}}"],
+          "path": ["api", "auth", "login"]
+        }
+      }
+    }
+  ]
+}

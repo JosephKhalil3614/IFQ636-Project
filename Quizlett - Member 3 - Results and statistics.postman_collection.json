@@ -1,0 +1,1318 @@
+{
+  "info": {
+    "_postman_id": "80dec898-583b-4564-b9df-4385ed6da3c7",
+    "name": "Quizlett | Member 3 | Results and statistics",
+    "description": "Run node KAN-54-demo.cjs beside the project, with port 5001 available. Run all requests in order. Local synthetic users only. Saved examples show the captured responses without login tokens. API-03 demonstrates stored marks. The marking engine and retry behaviour are tested separately.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "18633983"
+  },
+  "item": [
+    {
+      "name": "API-01 | Sign in as student | setup",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"API-01 setup | HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set(\"token\", pm.response.json().token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"jd@yahoo.com\",\n  \"password\": \"Minnygworl1994!\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/auth/login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "login"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "API-02 | My results, newest first | FR-08",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"API-02 FR-08 | HTTP 200\", () => pm.response.to.have.status(200));",
+              "const history = pm.response.json();",
+              "pm.test(\"API-02 FR-08 | One summary and another page\", () => {",
+              "    pm.expect(history.results).to.have.lengthOf(1);",
+              "    pm.expect(history.hasMore).to.equal(true);",
+              "    pm.expect(history.results[0]).not.to.have.property(\"questionResults\");",
+              "});",
+              "pm.collectionVariables.set(\"resultId\", history.results[0]._id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/results?page=1&limit=1",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "results"
+          ],
+          "query": [
+            {
+              "key": "page",
+              "value": "1"
+            },
+            {
+              "key": "limit",
+              "value": "1"
+            }
+          ]
+        }
+      },
+      "response": [
+        {
+          "name": "API-02 | 200 OK",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/results?page=1&limit=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "results"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"results\": [\n    {\n      \"_id\": \"6b23ea87d8f5e97cd30241cf\",\n      \"quizId\": \"6b23ea87d8f5e97cd30241c9\",\n      \"quizTitle\": \"Australian geography\",\n      \"submittedAt\": \"2026-12-17T13:58:31.506Z\",\n      \"score\": 1,\n      \"maxScore\": 3,\n      \"percentage\": 33.33,\n      \"correctCount\": 1,\n      \"incorrectCount\": 1,\n      \"unansweredCount\": 1\n    }\n  ],\n  \"page\": 1,\n  \"hasMore\": true\n}"
+        }
+      ]
+    },
+    {
+      "name": "API-03 | My question feedback | FR-06, FR-07, FR-08, NFR-08",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"API-03 FR-06, FR-07, FR-08, NFR-08 | HTTP 200\", () => pm.response.to.have.status(200));",
+              "const result = pm.response.json().result;",
+              "pm.test(\"API-03 FR-06, FR-07, FR-08, NFR-08 | Score and feedback match the sample attempt\", () => {",
+              "    pm.expect(result.score).to.equal(1);",
+              "    pm.expect(result.maxScore).to.equal(3);",
+              "    pm.expect(result.percentage).to.equal(33.33);",
+              "    pm.expect(result.questionResults.map(q => q.status)).to.eql([\"correct\", \"incorrect\", \"unanswered\"]);",
+              "    pm.expect(result.questionResults[1].selectedAnswer).to.equal(\"Sydney\");",
+              "    pm.expect(pm.response.text()).not.to.include(\"correctAnswer\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/results/{{resultId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "results",
+            "{{resultId}}"
+          ]
+        }
+      },
+      "response": [
+        {
+          "name": "API-03 | 200 OK",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/results/{{resultId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "results",
+                "{{resultId}}"
+              ]
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"result\": {\n    \"_id\": \"6b23ea87d8f5e97cd30241cf\",\n    \"quizId\": \"6b23ea87d8f5e97cd30241c9\",\n    \"quizTitle\": \"Australian geography\",\n    \"submittedAt\": \"2026-12-17T13:58:31.506Z\",\n    \"score\": 1,\n    \"maxScore\": 3,\n    \"percentage\": 33.33,\n    \"correctCount\": 1,\n    \"incorrectCount\": 1,\n    \"unansweredCount\": 1,\n    \"questionResults\": [\n      {\n        \"questionId\": \"6b23ea87d8f5e97cd30241ca\",\n        \"questionText\": \"Which city is in Western Australia?\",\n        \"selectedOptionIndex\": 0,\n        \"selectedAnswer\": \"Perth\",\n        \"status\": \"correct\",\n        \"isCorrect\": true,\n        \"marksAwarded\": 1,\n        \"maxMarks\": 1\n      },\n      {\n        \"questionId\": \"6b23ea87d8f5e97cd30241cb\",\n        \"questionText\": \"What is the capital of Australia?\",\n        \"selectedOptionIndex\": 0,\n        \"selectedAnswer\": \"Sydney\",\n        \"status\": \"incorrect\",\n        \"isCorrect\": false,\n        \"marksAwarded\": 0,\n        \"maxMarks\": 1\n      },\n      {\n        \"questionId\": \"6b23ea87d8f5e97cd30241cc\",\n        \"questionText\": \"Which state is Hobart in?\",\n        \"selectedOptionIndex\": null,\n        \"selectedAnswer\": null,\n        \"status\": \"unanswered\",\n        \"isCorrect\": false,\n        \"marksAwarded\": 0,\n        \"maxMarks\": 1\n      }\n    ]\n  }\n}"
+        }
+      ]
+    },
+    {
+      "name": "API-04 | Older attempt | FR-08",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"API-04 FR-08 | HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"API-04 FR-08 | Last page contains the unanswered attempt\", () => {",
+              "    pm.expect(pm.response.json().results[0].unansweredCount).to.equal(3);",
+              "    pm.expect(pm.response.json().hasMore).to.equal(false);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/results?page=2&limit=1",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "results"
+          ],
+          "query": [
+            {
+              "key": "page",
+              "value": "2"
+            },
+            {
+              "key": "limit",
+              "value": "1"
+            }
+          ]
+        }
+      },
+      "response": [
+        {
+          "name": "API-04 | 200 OK",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/results?page=2&limit=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "results"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "2"
+                },
+                {
+                  "key": "limit",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"results\": [\n    {\n      \"_id\": \"6b23ea87d8f5e97cd30241da\",\n      \"quizId\": \"6b23ea87d8f5e97cd30241c9\",\n      \"quizTitle\": \"Australian geography\",\n      \"submittedAt\": \"2026-12-17T12:58:31.584Z\",\n      \"score\": 0,\n      \"maxScore\": 3,\n      \"percentage\": 0,\n      \"correctCount\": 0,\n      \"incorrectCount\": 0,\n      \"unansweredCount\": 3\n    }\n  ],\n  \"page\": 2,\n  \"hasMore\": false\n}"
+        }
+      ]
+    },
+    {
+      "name": "API-05 | Invalid result ID | FR-08",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"API-05 FR-08 | HTTP 400\", () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/results/invalid",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "results",
+            "invalid"
+          ]
+        }
+      },
+      "response": [
+        {
+          "name": "API-05 | 400 Bad Request",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/results/invalid",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "results",
+                "invalid"
+              ]
+            }
+          },
+          "status": "Bad Request",
+          "code": 400,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"message\": \"Invalid result ID.\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "API-06 | No token | NFR-09",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"API-06 NFR-09 | HTTP 401\", () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/results",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "results"
+          ]
+        }
+      },
+      "response": [
+        {
+          "name": "API-06 | 401 Unauthorized",
+          "originalRequest": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/results",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "results"
+              ]
+            }
+          },
+          "status": "Unauthorized",
+          "code": 401,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"message\": \"Not authorized, no token\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "API-07 | Sign in as second | setup",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"API-07 setup | HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set(\"secondToken\", pm.response.json().token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"second@example.test\",\n  \"password\": \"demo-only-54\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/auth/login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "login"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "API-08 | Another student's result is hidden | NFR-09",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"API-08 NFR-09 | HTTP 404\", () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{secondToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/results/{{resultId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "results",
+            "{{resultId}}"
+          ]
+        }
+      },
+      "response": [
+        {
+          "name": "API-08 | 404 Not Found",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{secondToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/results/{{resultId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "results",
+                "{{resultId}}"
+              ]
+            }
+          },
+          "status": "Not Found",
+          "code": 404,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"message\": \"Result not found.\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "API-09 | Sign in as teacher | setup",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"API-09 setup | HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set(\"teacherToken\", pm.response.json().token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"teacher@example.test\",\n  \"password\": \"demo-only-54\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/auth/login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "login"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "API-10 | Teacher cannot access student history | NFR-09",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"API-10 NFR-09 | HTTP 403\", () => pm.response.to.have.status(403));",
+              "[\"token\", \"secondToken\", \"teacherToken\", \"resultId\"].forEach(key => pm.collectionVariables.unset(key));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{teacherToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/results",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "results"
+          ]
+        }
+      },
+      "response": [
+        {
+          "name": "API-10 | 403 Forbidden",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacherToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/results",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "results"
+              ]
+            }
+          },
+          "status": "Forbidden",
+          "code": 403,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"message\": \"Only students can view their quiz results.\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "API-11 | Login as teacher | setup",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"API-11 setup | HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set(\"teacherToken\", pm.response.json().token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"teacher@example.test\",\n  \"password\": \"demo-only-54\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/auth/login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "login"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "API-12 | Find demo quizzes | setup",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"API-12 setup | HTTP 200\", () => pm.response.to.have.status(200));",
+              "const quizzes = pm.response.json().quizzes;",
+              "pm.collectionVariables.set(\"quizId\", quizzes.find(q => q.quizTitle === \"Australian geography\")._id);",
+              "pm.collectionVariables.set(\"emptyId\", quizzes.find(q => q.quizTitle === \"New quiz\")._id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{teacherToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/quizzes",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "quizzes"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "API-13 | Teacher performance summary and question results | FR-09, FR-10, NFR-09",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"API-13 FR-09, FR-10, NFR-09 | HTTP 200\", () => pm.response.to.have.status(200));",
+              "const s = pm.response.json().statistics;",
+              "pm.test(\"API-13 FR-09, FR-10, NFR-09 | All attempts contribute equally\", () => {",
+              "    pm.expect(s.totalAttempts).to.equal(3);",
+              "    pm.expect(s.uniqueStudents).to.equal(2);",
+              "    pm.expect(s.averagePercentage).to.equal(44.44);",
+              "    pm.expect(s.lowestPercentage).to.equal(0);",
+              "    pm.expect(s.highestPercentage).to.equal(100);",
+              "});",
+              "pm.test(\"API-13 FR-09, FR-10, NFR-09 | Accuracy includes unanswered questions\", () => {",
+              "    pm.expect(s.questions.map(q => q.accuracy)).to.eql([66.67, 33.33, 33.33]);",
+              "    pm.expect(s.questions[1].incorrect).to.equal(1);",
+              "    pm.expect(s.questions[2].unanswered).to.equal(2);",
+              "});",
+              "pm.test(\"API-13 FR-09, FR-10, NFR-09 | No student identifiers or answers\", () => {",
+              "    for (const key of ['studentId', 'selectedAnswer', 'correctAnswer']) pm.expect(pm.response.text()).not.to.include(key);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{teacherToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/quizzes/{{quizId}}/statistics",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "quizzes",
+            "{{quizId}}",
+            "statistics"
+          ]
+        }
+      },
+      "response": [
+        {
+          "name": "API-13 | 200 OK",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacherToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/quizzes/{{quizId}}/statistics",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "quizzes",
+                "{{quizId}}",
+                "statistics"
+              ]
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"quizId\": \"6b23ea87d8f5e97cd30241c9\",\n  \"quizTitle\": \"Australian geography\",\n  \"statistics\": {\n    \"totalAttempts\": 3,\n    \"uniqueStudents\": 2,\n    \"averagePercentage\": 44.44,\n    \"lowestPercentage\": 0,\n    \"highestPercentage\": 100,\n    \"questions\": [\n      {\n        \"questionId\": \"6b23ea87d8f5e97cd30241ca\",\n        \"questionText\": \"Which city is in Western Australia?\",\n        \"questionNumber\": 1,\n        \"attempts\": 3,\n        \"correct\": 2,\n        \"incorrect\": 0,\n        \"unanswered\": 1,\n        \"accuracy\": 66.67\n      },\n      {\n        \"questionId\": \"6b23ea87d8f5e97cd30241cb\",\n        \"questionText\": \"What is the capital of Australia?\",\n        \"questionNumber\": 2,\n        \"attempts\": 3,\n        \"correct\": 1,\n        \"incorrect\": 1,\n        \"unanswered\": 1,\n        \"accuracy\": 33.33\n      },\n      {\n        \"questionId\": \"6b23ea87d8f5e97cd30241cc\",\n        \"questionText\": \"Which state is Hobart in?\",\n        \"questionNumber\": 3,\n        \"attempts\": 3,\n        \"correct\": 1,\n        \"incorrect\": 0,\n        \"unanswered\": 2,\n        \"accuracy\": 33.33\n      }\n    ]\n  }\n}"
+        }
+      ]
+    },
+    {
+      "name": "API-14 | Quiz with no attempts | FR-09",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"API-14 FR-09 | HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"API-14 FR-09 | No scores yet\", () => {",
+              "    const s = pm.response.json().statistics;",
+              "    pm.expect(s.totalAttempts).to.equal(0);",
+              "    pm.expect(s.averagePercentage).to.equal(null);",
+              "    pm.expect(s.questions).to.eql([]);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{teacherToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/quizzes/{{emptyId}}/statistics",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "quizzes",
+            "{{emptyId}}",
+            "statistics"
+          ]
+        }
+      },
+      "response": [
+        {
+          "name": "API-14 | 200 OK",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacherToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/quizzes/{{emptyId}}/statistics",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "quizzes",
+                "{{emptyId}}",
+                "statistics"
+              ]
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"quizId\": \"6b23ea87d8f5e97cd30241d0\",\n  \"quizTitle\": \"New quiz\",\n  \"statistics\": {\n    \"totalAttempts\": 0,\n    \"uniqueStudents\": 0,\n    \"averagePercentage\": null,\n    \"lowestPercentage\": null,\n    \"highestPercentage\": null,\n    \"questions\": []\n  }\n}"
+        }
+      ]
+    },
+    {
+      "name": "API-15 | Malformed quiz ID | FR-09",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"API-15 FR-09 | HTTP 400\", () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{teacherToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/quizzes/invalid/statistics",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "quizzes",
+            "invalid",
+            "statistics"
+          ]
+        }
+      },
+      "response": [
+        {
+          "name": "API-15 | 400 Bad Request",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacherToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/quizzes/invalid/statistics",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "quizzes",
+                "invalid",
+                "statistics"
+              ]
+            }
+          },
+          "status": "Bad Request",
+          "code": 400,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"message\": \"Invalid quiz ID.\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "API-16 | Missing authentication | NFR-09",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"API-16 NFR-09 | HTTP 401\", () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/quizzes/{{quizId}}/statistics",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "quizzes",
+            "{{quizId}}",
+            "statistics"
+          ]
+        }
+      },
+      "response": [
+        {
+          "name": "API-16 | 401 Unauthorized",
+          "originalRequest": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/quizzes/{{quizId}}/statistics",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "quizzes",
+                "{{quizId}}",
+                "statistics"
+              ]
+            }
+          },
+          "status": "Unauthorized",
+          "code": 401,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"message\": \"Not authorized, no token\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "API-17 | Login as student | setup",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"API-17 setup | HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set(\"studentToken\", pm.response.json().token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"student@example.test\",\n  \"password\": \"demo-only-54\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/auth/login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "login"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "API-18 | Student access denied | NFR-09",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"API-18 NFR-09 | HTTP 403\", () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{studentToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/quizzes/{{quizId}}/statistics",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "quizzes",
+            "{{quizId}}",
+            "statistics"
+          ]
+        }
+      },
+      "response": [
+        {
+          "name": "API-18 | 403 Forbidden",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/quizzes/{{quizId}}/statistics",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "quizzes",
+                "{{quizId}}",
+                "statistics"
+              ]
+            }
+          },
+          "status": "Forbidden",
+          "code": 403,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"message\": \"Only teachers can view quiz statistics.\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "API-19 | Login as otherteacher | setup",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"API-19 setup | HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set(\"otherToken\", pm.response.json().token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"otherteacher@example.test\",\n  \"password\": \"demo-only-54\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/auth/login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "login"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "API-20 | Other teacher cannot see quiz | NFR-09",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"API-20 NFR-09 | HTTP 404\", () => pm.response.to.have.status(404));",
+              "['teacherToken', 'studentToken', 'otherToken', 'quizId', 'emptyId'].forEach(key => pm.collectionVariables.unset(key));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{otherToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/quizzes/{{quizId}}/statistics",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "quizzes",
+            "{{quizId}}",
+            "statistics"
+          ]
+        }
+      },
+      "response": [
+        {
+          "name": "API-20 | 404 Not Found",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{otherToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/quizzes/{{quizId}}/statistics",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "quizzes",
+                "{{quizId}}",
+                "statistics"
+              ]
+            }
+          },
+          "status": "Not Found",
+          "code": 404,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"message\": \"Quiz not found.\"\n}"
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://13.210.53.245"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "resultId",
+      "value": ""
+    },
+    {
+      "key": "secondToken",
+      "value": ""
+    },
+    {
+      "key": "teacherToken",
+      "value": ""
+    }
+  ]
+}
