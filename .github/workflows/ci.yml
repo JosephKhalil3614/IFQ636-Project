@@ -71,25 +71,23 @@ jobs:
           JWT_SECRET: ${{ secrets.JWT_SECRET }}
           PORT: ${{ secrets.PORT }}
         run: npm test
-
-      - name: Write production environment
-        working-directory: ./backend
+        
+      - name: Deploy Quizlett
         env:
           PROD: ${{ secrets.PROD }}
         run: |
+          DEPLOY_DIR="$HOME/quizlett-deploy"
+          mkdir -p "$DEPLOY_DIR/backend"
+          mkdir -p "$DEPLOY_DIR/frontend/build"
+          rsync -a --delete --exclude='.env' backend/ "$DEPLOY_DIR/backend/"
+          rsync -a --delete frontend/build/ "$DEPLOY_DIR/frontend/build/"
           umask 077
-          config=$(mktemp .env.XXXXXX)
-          trap 'rm -f "$config"' EXIT
-          printf '%s\n' "$PROD" > "$config"
-          mv -f "$config" .env
-
-      - name: Start or restart Quizlett backend
-        working-directory: ./backend
-        env:
-          APP_NAME: ${{ vars.PM2_APP_NAME || 'quizlett-backend' }}
-        run: |
-          if pm2 describe "$APP_NAME" > /dev/null; then
-            pm2 restart "$APP_NAME"
-          else
-            pm2 start server.js --name "$APP_NAME"
-          fi
+          printf '%s\n' "$PROD" > "$DEPLOY_DIR/backend/.env"
+          for app in backend quizlett-backend frontend; do
+            if pm2 describe "$app" > /dev/null 2>&1; then
+              pm2 delete "$app"
+            fi
+          done
+          pm2 start "$DEPLOY_DIR/backend/server.js" --name backend --cwd "$DEPLOY_DIR/backend"
+          pm2 serve "$DEPLOY_DIR/frontend/build" 3000 --name frontend --spa
+          pm2 save
