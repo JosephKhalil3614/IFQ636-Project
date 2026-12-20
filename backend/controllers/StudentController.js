@@ -1,7 +1,7 @@
 const Quiz = require('../models/Quiz');
 const QuizAttempt = require('../models/QuizAttempt');
 const { recordSubmittedAttempt } = require('../services/quizResultService');
-
+const {QuizAttemptContext,AttemptStateError} = require('../states/QuizAttemptState');
 const CheckStudentRole = (req, res) => {
     if (!req.user || req.user.role !== 'student') {
         res.status(403).json({
@@ -36,35 +36,28 @@ const RetrieveCurrentQuizzes = async (req, res) => {
 const RetrieveQuiz = async (req, res) => {
     try {
         if (!CheckStudentRole(req, res)) return;
-
         const { quizId } = req.params;
-
         if (!/^[a-fA-F0-9]{24}$/.test(quizId)) {
             return res.status(400).json({
                 message: 'Invalid quiz ID'
             });
         }
-
         const quiz = await Quiz.findOne({
             _id: quizId,
             isPublished: true
         }).select('quizTitle quizDescription settings');
-
         if (!quiz) {
             return res.status(404).json({
                 message: 'Quiz not found or unavailable'
             });
         }
-
         return res.status(200).json({ quiz });
-
     } catch (error) {
         return res.status(500).json({
             message: 'Server error'
         });
     }
 };
-
 
 const StartQuizAttempt = async (req, res) => {
     try {
@@ -151,84 +144,47 @@ const StartQuizAttempt = async (req, res) => {
 const SaveAnswer = async (req, res) => {
     try {
         if (!CheckStudentRole(req, res)) return;
-
         const { attemptId } = req.params;
         const { questionId, selectedOptionIndex } = req.body || {};
         const studentId = req.user.id;
-
         if (!/^[a-fA-F0-9]{24}$/.test(attemptId) ||
             typeof questionId !== 'string' ||
             !/^[a-fA-F0-9]{24}$/.test(questionId)) {
-
             return res.status(400).json({
                 message: 'Invalid attempt or question ID'
             });
         }
-
-        if (selectedOptionIndex !== null &&
-            (!Number.isInteger(selectedOptionIndex) ||
-                selectedOptionIndex < 0 ||
-                selectedOptionIndex > 3)) {
-
-            return res.status(400).json({
-                message: 'Invalid answer option'
-            });
-        }
-
         const attempt = await QuizAttempt.findOne({
             _id: attemptId,
             studentId
         }).select('+quizSnapshot');
-
         if (!attempt) {
             return res.status(404).json({
                 message: 'Quiz attempt not found'
             });
         }
-
-        if (attempt.status !== 'in_progress') {
-            return res.status(409).json({
-                message: 'This quiz attempt is no longer active'
-            });
-        }
-
-        const question = attempt.quizSnapshot.questionText.find(
-            q => String(q._id) === questionId.toLowerCase()
-        );
-
-        if (!question) {
-            return res.status(400).json({
-                message: 'Question does not belong to this quiz'
-            });
-        }
-
-        const existingAnswer = attempt.answers.find(
-            answer => String(answer.questionId) === String(question._id)
-        );
-
-        if (existingAnswer) {
-            existingAnswer.selectedOptionIndex = selectedOptionIndex;
-        } else {
-            attempt.answers.push({
-                questionId: question._id,
-                selectedOptionIndex
-            });
-        }
-
-        await attempt.save();
-
+        const context = new QuizAttemptContext(attempt);
+        await context.saveAnswer(questionId, selectedOptionIndex);
         return res.status(200).json({
             message: 'Answer saved successfully',
             attemptId: attempt._id,
             answer: {
-                questionId: question._id,
-                selectedOptionIndex
+            questionId: questionId.toLowerCase(),
+            selectedOptionIndex
             }
         });
-
     } catch (error) {
+        if (error instanceof AttemptStateError) {
+            return res.status(error.statusCode).json({
+                message: error.message
+            });
+        }
+        if (error.name === 'VersionError') {
+            return res.status(409).json({
+                message: 'Attempt has changed. Please retry.'
+            });
+        }
         console.error(error);
-
         return res.status(500).json({
             message: 'Server error'
         });
@@ -247,7 +203,6 @@ const SubmitQuizAttempt = async (req, res) => {
                 message: 'Invalid attempt ID'
             });
         }
-
         const attempt = await QuizAttempt.findOne({
             _id: attemptId,
             studentId
@@ -258,24 +213,12 @@ const SubmitQuizAttempt = async (req, res) => {
                 message: 'Quiz attempt not found'
             });
         }
-
-        if (attempt.status === 'in_progress') {
-            attempt.status = 'submitted';
-            attempt.submittedAt = new Date();
-
-            await attempt.save();
-
-        } else if (attempt.status !== 'submitted') {
-            return res.status(409).json({
-                message: 'This quiz attempt is no longer active'
-            });
-        }
-
+        const context = new QuizAttemptContext(attempt);
+        await context.submitAttempt();
         const result = await recordSubmittedAttempt(
             attempt,
             attempt.quizSnapshot
         );
-
         return res.status(200).json({
             message: 'Quiz attempt submitted successfully',
             attemptId: attempt._id,
@@ -290,6 +233,12 @@ const SubmitQuizAttempt = async (req, res) => {
         if (error.name === 'VersionError') {
             return res.status(409).json({
                 message: 'Conflicting version detected. Please retry submission'
+            });
+        }
+
+        if (error instanceof AttemptStateError) {
+             return res.status(error.statusCode).json({
+               message: error.message
             });
         }
 

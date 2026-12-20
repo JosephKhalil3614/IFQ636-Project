@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { StudentPage, Notice, dateLabel, useStudentApi, useStudentResource } from '../components/StudentUI.JSX';
+import { StudentPage, Notice, dateLabel, useStudentApi, useStudentResource } from '../components/StudentUI';
 
 export default function QuizResults() {
     const api = useStudentApi();

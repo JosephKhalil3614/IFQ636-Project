@@ -67,15 +67,15 @@ export default function StudentDashboard() {
             {data && <>
                 <div className="student-stats">
                     <div>
-                        <span>Available quizzes</span>
+                        <span>Available quizzes: </span>
                         <strong>{quizzes.length}</strong>
                     </div>
                     <div>
-                        <span>In progress</span>
+                        <span>In progress: </span>
                         <strong>{activeCount}</strong>
                     </div>
                     <div>
-                        <span>Quizzes submitted</span>
+                        <span>Quizzes submitted: </span>
                         <strong>{completedCount}</strong>
                     </div>
                 </div>
@@ -152,7 +152,7 @@ export default function StudentDashboard() {
                                     <Status status={attempt.status} />
                                     <Link to={
                                         attempt.status === 'submitted'
-                                            ? `/student/results/${attempt._id}`
+                                            ? `/student/results/`
                                             : `/student/attempts/${attempt._id}`
                                     }>
                                         {attempt.status === 'submitted'
