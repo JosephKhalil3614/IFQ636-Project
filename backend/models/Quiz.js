@@ -20,9 +20,7 @@ const SettingsSchema = new mongoose.Schema({
     TimeLimit: { type: Number, required: true, min: 1 },
     MaximumAttempts: { type: Number, required: true, min: 1 },
 
-
 })
-
 
 const quizSchema = new mongoose.Schema({
 
@@ -31,6 +29,7 @@ const quizSchema = new mongoose.Schema({
     questionText: { type: [questionSchema], required: true },
     settings: { type: SettingsSchema, required: true },
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+    isPublished: {type: Boolean,default: false},
 });
 
 

@@ -1,0 +1,329 @@
+const Quiz = require('../models/Quiz');
+const QuizAttempt = require('../models/QuizAttempt');
+const { recordSubmittedAttempt } = require('../services/quizResultService');
+const {QuizAttemptContext,AttemptStateError} = require('../states/QuizAttemptState');
+const CheckStudentRole = (req, res) => {
+    if (!req.user || req.user.role !== 'student') {
+        res.status(403).json({
+            message: 'Access denied. Students only.'
+        });
+
+        return false;
+    }
+
+    return true;
+};
+
+const RetrieveCurrentQuizzes = async (req, res) => {
+    try {
+        if (!CheckStudentRole(req, res)) return;
+
+        const availableQuizzes = await Quiz.find({
+            isPublished: true
+        }).select('quizTitle quizDescription settings');
+
+        return res.status(200).json({
+            quizzes: availableQuizzes
+        });
+
+    } catch (error) {
+        return res.status(500).json({
+            message: 'Server error'
+        });
+    }
+};
+
+const RetrieveQuiz = async (req, res) => {
+    try {
+        if (!CheckStudentRole(req, res)) return;
+        const { quizId } = req.params;
+        if (!/^[a-fA-F0-9]{24}$/.test(quizId)) {
+            return res.status(400).json({
+                message: 'Invalid quiz ID'
+            });
+        }
+        const quiz = await Quiz.findOne({
+            _id: quizId,
+            isPublished: true
+        }).select('quizTitle quizDescription settings');
+        if (!quiz) {
+            return res.status(404).json({
+                message: 'Quiz not found or unavailable'
+            });
+        }
+        return res.status(200).json({ quiz });
+    } catch (error) {
+        return res.status(500).json({
+            message: 'Server error'
+        });
+    }
+};
+
+const StartQuizAttempt = async (req, res) => {
+    try {
+        if (!CheckStudentRole(req, res)) return;
+
+        const { quizId } = req.params;
+        const studentId = req.user.id;
+
+        if (!/^[a-fA-F0-9]{24}$/.test(quizId)) {
+            return res.status(400).json({
+                message: 'Invalid quiz ID'
+            });
+        }
+
+        const quiz = await Quiz.findOne({
+            _id: quizId,
+            isPublished: true
+        });
+
+        if (!quiz) {
+            return res.status(404).json({
+                message: 'Quiz not found or unavailable'
+            });
+        }
+
+        const existingAttempt = await QuizAttempt.findOne({
+            quizId,
+            studentId,
+            status: 'in_progress'
+        });
+
+        if (existingAttempt) {
+            return res.status(400).json({
+                message: 'You already have an ongoing attempt for this quiz.'
+            });
+        }
+
+        const attemptCount = await QuizAttempt.countDocuments({
+            studentId,
+            quizId
+        });
+
+        if (attemptCount >= quiz.settings.MaximumAttempts) {
+            return res.status(400).json({
+                message: 'You have reached the maximum number of attempts for this quiz.'
+            });
+        }
+
+        const newAttempt = await QuizAttempt.create({
+            studentId,
+            quizId,
+            quizSnapshot: quiz.toObject()
+        });
+
+        const questions = quiz.questionText.map(question => ({
+            questionId: question._id,
+            questionText: question.questionText,
+            options: question.options
+        }));
+
+        return res.status(201).json({
+            message: 'Quiz attempt started successfully.',
+            attemptId: newAttempt._id,
+            status: newAttempt.status,
+            startedAt: newAttempt.startedAt,
+            quizTitle: quiz.quizTitle,
+            quizDescription: quiz.quizDescription,
+            questions
+        });
+
+    } catch (error) {
+        if (error.code === 11000) {
+            return res.status(409).json({
+                message: 'An active attempt already exists'
+            });
+        }
+
+        return res.status(500).json({
+            message: 'Server error'
+        });
+    }
+};
+
+const SaveAnswer = async (req, res) => {
+    try {
+        if (!CheckStudentRole(req, res)) return;
+        const { attemptId } = req.params;
+        const { questionId, selectedOptionIndex } = req.body || {};
+        const studentId = req.user.id;
+        if (!/^[a-fA-F0-9]{24}$/.test(attemptId) ||
+            typeof questionId !== 'string' ||
+            !/^[a-fA-F0-9]{24}$/.test(questionId)) {
+            return res.status(400).json({
+                message: 'Invalid attempt or question ID'
+            });
+        }
+        const attempt = await QuizAttempt.findOne({
+            _id: attemptId,
+            studentId
+        }).select('+quizSnapshot');
+        if (!attempt) {
+            return res.status(404).json({
+                message: 'Quiz attempt not found'
+            });
+        }
+        const context = new QuizAttemptContext(attempt);
+        await context.saveAnswer(questionId, selectedOptionIndex);
+        return res.status(200).json({
+            message: 'Answer saved successfully',
+            attemptId: attempt._id,
+            answer: {
+            questionId: questionId.toLowerCase(),
+            selectedOptionIndex
+            }
+        });
+    } catch (error) {
+        if (error instanceof AttemptStateError) {
+            return res.status(error.statusCode).json({
+                message: error.message
+            });
+        }
+        if (error.name === 'VersionError') {
+            return res.status(409).json({
+                message: 'Attempt has changed. Please retry.'
+            });
+        }
+        console.error(error);
+        return res.status(500).json({
+            message: 'Server error'
+        });
+    }
+};
+
+const SubmitQuizAttempt = async (req, res) => {
+    try {
+        if (!CheckStudentRole(req, res)) return;
+
+        const { attemptId } = req.params;
+        const studentId = req.user.id;
+
+        if (!/^[a-fA-F0-9]{24}$/.test(attemptId)) {
+            return res.status(400).json({
+                message: 'Invalid attempt ID'
+            });
+        }
+        const attempt = await QuizAttempt.findOne({
+            _id: attemptId,
+            studentId
+        }).select('+quizSnapshot');
+
+        if (!attempt) {
+            return res.status(404).json({
+                message: 'Quiz attempt not found'
+            });
+        }
+        const context = new QuizAttemptContext(attempt);
+        await context.submitAttempt();
+        const result = await recordSubmittedAttempt(
+            attempt,
+            attempt.quizSnapshot
+        );
+        return res.status(200).json({
+            message: 'Quiz attempt submitted successfully',
+            attemptId: attempt._id,
+            resultId: result._id,
+            status: attempt.status,
+            submittedAt: attempt.submittedAt
+        });
+
+    } catch (error) {
+        console.error(error);
+
+        if (error.name === 'VersionError') {
+            return res.status(409).json({
+                message: 'Conflicting version detected. Please retry submission'
+            });
+        }
+
+        if (error instanceof AttemptStateError) {
+             return res.status(error.statusCode).json({
+               message: error.message
+            });
+        }
+
+        return res.status(500).json({
+            message: 'Server error'
+        });
+    }
+};
+
+const RetrieveQuizAttempts = async (req, res) => {
+    try {
+        if (!CheckStudentRole(req, res)) return;
+        const attempts = await QuizAttempt.find({
+            studentId: req.user.id
+        }).select('quizId status startedAt submittedAt').sort({ startedAt: -1 });
+
+        return res.status(200).json({ attempts });
+    } catch (error) {
+        console.error(error);
+        return res.status(500).json({
+            message: 'Server error'
+        });
+    }
+};
+
+const RetrieveQuizAttempt = async (req, res) => {
+    try {
+        if (!CheckStudentRole(req, res)) return;
+
+        const { attemptId } = req.params;
+        const studentId = req.user.id;
+
+        if (!/^[a-fA-F0-9]{24}$/.test(attemptId)) {
+            return res.status(400).json({
+                message: 'Invalid attempt ID'
+            });
+        }
+
+        const attempt = await QuizAttempt.findOne({
+            _id: attemptId,
+            studentId
+        }).select('+quizSnapshot');
+
+        if (!attempt) {
+            return res.status(404).json({
+                message: 'Quiz attempt not found'
+            });
+        }
+
+        const questions = attempt.quizSnapshot.questionText.map(question => ({
+            questionId: question._id,
+            questionText: question.questionText,
+            options: question.options
+        }));
+
+        const answers = attempt.answers.map(answer => ({
+            questionId: answer.questionId,
+            selectedOptionIndex: answer.selectedOptionIndex
+        }));
+
+        return res.status(200).json({
+            attemptId: attempt._id,
+            quizId: attempt.quizSnapshot._id,
+            quizTitle: attempt.quizSnapshot.quizTitle,
+            status: attempt.status,
+            startedAt: attempt.startedAt,
+            submittedAt: attempt.submittedAt,
+            questions,
+            answers
+        });
+
+    } catch (error) {
+        console.error(error);
+
+        return res.status(500).json({
+            message: 'Server error'
+        });
+    }
+};
+module.exports = {
+    RetrieveCurrentQuizzes,
+    RetrieveQuiz,
+    StartQuizAttempt,
+    SaveAnswer,
+    SubmitQuizAttempt,
+    RetrieveQuizAttempt,
+    RetrieveQuizAttempts    
+};          
