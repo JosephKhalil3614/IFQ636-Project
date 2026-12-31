@@ -46,6 +46,8 @@ An online quiz management system developed for QUT IFQ636 Software Lifecycle Man
 | Web Server | NGINX |
 | Cloud Hosting | AWS EC2 |
 | Version Control | Git, GitHub |
+  EC2 Instance ID: i-055477dd093ae599d
+
 
 ## Prerequisites
 
